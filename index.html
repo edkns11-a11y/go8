@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>正在为你打开</title>
+<style>
+  :root{
+    --bg:#f6f7f9;--card:#fff;--ink:#15181d;--muted:#6b7280;
+    --line:#e6e8ec;--accent:#1f6feb;--accent-ink:#fff;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#0f1216;--card:#171b21;--ink:#f2f4f7;--muted:#9aa4b2;--line:#252b34;--accent:#4c8dff}
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    padding:24px 18px calc(24px + env(safe-area-inset-bottom));
+  }
+  .card{
+    width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);
+    border-radius:18px;padding:26px 22px 22px;box-shadow:0 8px 32px rgba(15,18,22,.06);
+  }
+  .mark{
+    width:46px;height:46px;border-radius:13px;background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:19px;
+    margin:0 auto 16px;letter-spacing:.5px;
+  }
+  h1{margin:0 0 10px;font-size:20px;line-height:1.35;text-align:center;font-weight:650}
+  .lead{margin:0 0 20px;color:var(--muted);font-size:14.5px;text-align:center}
+  .lead b{color:var(--ink)}
+  ol.steps{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px}
+  ol.steps li{
+    display:flex;gap:11px;align-items:flex-start;font-size:14.5px;
+    background:var(--bg);border-radius:11px;padding:11px 13px;
+  }
+  ol.steps li i{
+    flex:0 0 auto;width:21px;height:21px;border-radius:50%;
+    background:var(--accent);color:#fff;font-style:normal;font-size:12.5px;
+    display:flex;align-items:center;justify-content:center;margin-top:1px;font-weight:600;
+  }
+  .btn{
+    width:100%;border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:600;
+    background:var(--accent);color:var(--accent-ink);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn.done{background:#0f9d58}
+  .sub{margin:14px 0 0;text-align:center;font-size:13px;color:var(--muted)}
+  .url{
+    margin:16px 0 0;padding:11px 12px;border:1px dashed var(--line);border-radius:10px;
+    font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    color:var(--muted);word-break:break-all;text-align:center;user-select:all;
+  }
+  .go{margin-top:18px}
+  .go .btn{background:transparent;color:var(--accent);border:1px solid var(--line);font-weight:550}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<main class="card" id="app">
+  <div class="mark" aria-hidden="true">8</div>
+  <h1 id="title">正在为你打开页面</h1>
+  <p class="lead" id="lead">如果页面没有自动跳转，请按下面的方法操作。</p>
+
+  <ol class="steps" id="steps">
+    <li><i>1</i><span>点右上角 <b>···</b></span></li>
+    <li><i>2</i><span>选「<b>在浏览器打开</b>」</span></li>
+    <li><i>3</i><span>在浏览器里继续访问</span></li>
+  </ol>
+
+  <button class="btn" id="copy" type="button">复制链接，粘贴到浏览器</button>
+  <p class="url" id="show"></p>
+
+  <div class="go hide" id="goWrap">
+    <button class="btn" id="go" type="button">已用浏览器打开，继续</button>
+  </div>
+
+  <p class="sub" id="foot"></p>
+</main>
+
+<script>
+(function () {
+  // 只允许跳到白名单域名，避免这个页面被拿去当开放跳转用（开放跳转会连累域名被判滥用）。
+  var ALLOW = ['to8day.com', 'www.to8day.com'];
+  var DEFAULT_TARGET = 'https://to8day.com/';
+
+  function pickTarget() {
+    var raw = '';
+    try { raw = new URLSearchParams(location.search).get('u') || ''; } catch (e) { raw = ''; }
+    if (!raw) {
+      // 兼容 #https://... 的写法
+      var h = location.hash.replace(/^#/, '');
+      if (/^https?:\/\//i.test(h)) raw = h;
+    }
+    if (!raw) return DEFAULT_TARGET;
+    try {
+      var u = new URL(raw, 'https://to8day.com/');
+      var host = u.hostname.toLowerCase();
+      var ok = ALLOW.some(function (d) { return host === d || host.slice(-(d.length + 1)) === '.' + d; });
+      if (u.protocol !== 'https:' || !ok) return DEFAULT_TARGET;
+      return u.toString();
+    } catch (e) {
+      return DEFAULT_TARGET;
+    }
+  }
+
+  var target = pickTarget();
+  var ua = navigator.userAgent || '';
+  var isWX = /MicroMessenger/i.test(ua);
+  var isQQ = /\sQQ\/[\d.]+/i.test(ua) || /QQBrowser/i.test(ua) && /\sQQ\//i.test(ua);
+  var isIOS = /iPhone|iPad|iPod/i.test(ua);
+  var isAndroid = /Android/i.test(ua);
+
+  var $title = document.getElementById('title');
+  var $lead = document.getElementById('lead');
+  var $steps = document.getElementById('steps');
+  var $copy = document.getElementById('copy');
+  var $show = document.getElementById('show');
+  var $goWrap = document.getElementById('goWrap');
+  var $foot = document.getElementById('foot');
+  var $go = document.getElementById('go');
+
+  $show.textContent = target;
+
+  function browserName() {
+    if (isIOS) return 'Safari';
+    if (isAndroid) return '浏览器';
+    return '浏览器';
+  }
+
+  if (!isWX && !isQQ) {
+    // 普通浏览器：直接跳，不留中转痕迹
+    location.replace(target);
+    return;
+  }
+
+  var app = isWX ? '微信' : 'QQ';
+  $title.textContent = '请用浏览器打开';
+  $lead.innerHTML = app + '内置浏览器会限制部分功能，按下面两步换到浏览器即可正常访问。';
+  $steps.innerHTML =
+    '<li><i>1</i><span>点右上角 <b>···</b></span></li>' +
+    '<li><i>2</i><span>选「<b>在' + browserName() + '中打开</b>」（iPhone 若无此项，点「复制链接」后粘贴到 Safari）</span></li>';
+  $foot.textContent = '复制后打开' + browserName() + '，粘贴到地址栏访问。';
+
+  var copied = false;
+  function markCopied() {
+    copied = true;
+    $copy.classList.add('done');
+    $copy.textContent = '已复制，去浏览器粘贴打开';
+    $goWrap.classList.remove('hide');
+  }
+
+  $copy.addEventListener('click', function () {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(target).then(markCopied, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  });
+
+  function fallbackCopy() {
+    var ta = document.createElement('textarea');
+    ta.value = target;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, target.length);
+    try { document.execCommand('copy'); markCopied(); } catch (e) { $show.scrollIntoView({block:'center'}); }
+    document.body.removeChild(ta);
+  }
+
+  // Android 上再给一次「试着唤起系统浏览器」的机会（部分机型有效，无效也不影响上面的复制路径）
+  if (isAndroid && !/QQBrowser/i.test(ua)) {
+    var extra = document.createElement('button');
+    extra.className = 'btn';
+    extra.type = 'button';
+    extra.style.marginTop = '10px';
+    extra.style.background = 'transparent';
+    extra.style.color = 'var(--accent)';
+    extra.style.border = '1px solid var(--line)';
+    extra.textContent = '尝试直接打开浏览器';
+    extra.addEventListener('click', function () {
+      var noScheme = target.replace(/^https:\/\//, '');
+      location.href = 'intent://' + noScheme + '#Intent;scheme=https;action=android.intent.action.VIEW;end';
+    });
+    $copy.parentNode.insertBefore(extra, $copy.nextSibling);
+  }
+
+  $go.addEventListener('click', function () {
+    location.replace(target);
+  });
+})();
+</script>
+</body>
+</html>
